@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { useCart } from "../context/CartContext";
-import { useWishlist } from "../context/wishlistcontext";
+import { useWishlist } from "../context/WishlistContext"; // must match the real file name exactly
 
 export default function ProductCard({ product }) {
   const { dispatch } = useCart();

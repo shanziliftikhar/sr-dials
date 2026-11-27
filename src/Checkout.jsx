@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import emailjs from "@emailjs/browser";
 import { useCart } from "./context/CartContext";
-
-const FORMSPREE = "https://formspree.io/f/xljdqqzg";
+const FORMSPREE_FORMS = [
+ "https://formspree.io/f/xrppvlaz",
+ "https://formspree.io/f/mkjrawnn",
+];
 const EMAILJS_SERVICE = "service_6la6a27";
 const EMAILJS_TEMPLATE = "template_ndaqsxp";
 const EMAILJS_KEY = "Jmo0xcRTi2jX0zCzA";
@@ -40,20 +42,20 @@ export default function Checkout() {
 
     try {
       // 1) send the order to YOU
-      const res = await fetch(FORMSPREE, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          orderId: id,
-          ...form,
-          items: itemsText,
-          subtotal,
-          shipping: SHIPPING_CHARGE,
-          total,
-          payment: "Cash on Delivery",
-        }),
-      });
-      if (!res.ok) throw new Error("order failed");
+      const orderData = JSON.stringify({
+  orderId: id, ...form, items: itemsText, total, payment: "Cash on Delivery",
+});
+const send = (url) =>
+  fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: orderData,
+  });
+
+// the first form must succeed; the others are copies
+const res = await send(FORMSPREE_FORMS[0]);
+if (!res.ok) throw new Error("order failed");
+FORMSPREE_FORMS.slice(1).forEach((url) => send(url).catch(() => {}));
 
       // 2) send the confirmation email to the CUSTOMER
       //    if this fails, the order is still placed
@@ -100,7 +102,7 @@ export default function Checkout() {
         )}
         <p>Delivery in 4-5 working days.</p>
         <br />
-        <Link to="/">Continue shopping</Link>
+        <Link to="/" className="btn-solid checkout-continue">Continue shopping</Link>
       </div>
     );
 
