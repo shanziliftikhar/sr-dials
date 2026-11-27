@@ -4,7 +4,7 @@ import emailjs from "@emailjs/browser";
 import { useCart } from "./context/CartContext";
 const FORMSPREE_FORMS = [
  "https://formspree.io/f/xrppvlaz",
- "https://formspree.io/f/mkjrawnn",
+ "https://formspree.io/f/mnpdyadp",
 ];
 const EMAILJS_SERVICE = "service_6la6a27";
 const EMAILJS_TEMPLATE = "template_ndaqsxp";
@@ -25,12 +25,14 @@ export default function Checkout() {
   const [status, setStatus] = useState("idle"); // idle | sending | done | error
   const [orderId, setOrderId] = useState("");
   const [emailSent, setEmailSent] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const submit = async (e) => {
     e.preventDefault();
     setStatus("sending");
+    setErrorMessage("");
 
     const id = createOrderId();
     const itemsText = items
@@ -41,21 +43,32 @@ export default function Checkout() {
       .join("<br>");
 
     try {
-      // 1) send the order to YOU
+      // 1) send the order to both Formspree forms
       const orderData = JSON.stringify({
-  orderId: id, ...form, items: itemsText, total, payment: "Cash on Delivery",
-});
-const send = (url) =>
-  fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: orderData,
-  });
-
-// the first form must succeed; the others are copies
-const res = await send(FORMSPREE_FORMS[0]);
-if (!res.ok) throw new Error("order failed");
-FORMSPREE_FORMS.slice(1).forEach((url) => send(url).catch(() => {}));
+        orderId: id, ...form, items: itemsText, total, payment: "Cash on Delivery",
+      });
+      const failures = await Promise.all(
+        FORMSPREE_FORMS.map(async (url) => {
+          const formId = url.split("/").pop();
+          try {
+            const response = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: orderData,
+            });
+            return response.ok ? null : `${formId}: HTTP ${response.status}`;
+          } catch (error) {
+            console.error(`Formspree submission failed for ${formId}:`, error);
+            return `${formId}: network error`;
+          }
+        })
+      );
+      const failedForms = failures.filter(Boolean);
+      if (failedForms.length > 0) {
+        throw new Error(
+          `Could not confirm submission to ${failedForms.join(", ")}. Check Formspree submissions before retrying.`
+        );
+      }
 
       // 2) send the confirmation email to the CUSTOMER
       //    if this fails, the order is still placed
@@ -84,7 +97,8 @@ FORMSPREE_FORMS.slice(1).forEach((url) => send(url).catch(() => {}));
       setOrderId(id);
       if (!buyNow) dispatch({ type: "CLEAR" });
       setStatus("done");
-    } catch {
+    } catch (error) {
+      setErrorMessage(error.message || "Could not confirm both Formspree submissions.");
       setStatus("error");
     }
   };
@@ -144,7 +158,7 @@ FORMSPREE_FORMS.slice(1).forEach((url) => send(url).catch(() => {}));
       <button disabled={status === "sending"}>
         {status === "sending" ? "Placing order..." : "Place Order"}
       </button>
-      {status === "error" && <p className="error">Something went wrong. Try again.</p>}
+      {status === "error" && <p className="error">{errorMessage}</p>}
     </form>
   );
 }
