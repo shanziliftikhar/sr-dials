@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { products } from "../data/products";
+import { products } from "./products";
 import { useCart } from "../context/CartContext";
 import Gallery from "../components/Gallery";
 import QtyStepper from "../components/QtyStepper";
