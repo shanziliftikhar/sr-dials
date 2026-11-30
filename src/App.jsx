@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
@@ -8,7 +9,18 @@ import ProductDetail from "./data/ProductDetail";
 import Cart from "./Cart";
 import Checkout from "./Checkout";
 export default function App() {
-  const isHome = useLocation().pathname === "/";
+  const { pathname } = useLocation();
+  const isHome = pathname === "/";
+
+  // Meta Pixel: PageView on in-app navigation (first PageView is sent from index.html)
+  const firstPage = useRef(true);
+  useEffect(() => {
+    if (firstPage.current) {
+      firstPage.current = false;
+      return;
+    }
+    window.fbq?.("track", "PageView");
+  }, [pathname]);
   return (
     <>
       <Navbar />
