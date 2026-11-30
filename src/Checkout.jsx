@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import emailjs from "@emailjs/browser";
 import { useCart } from "./context/CartContext";
@@ -28,6 +28,20 @@ export default function Checkout() {
   const [errorMessage, setErrorMessage] = useState("");
 
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  // Meta Pixel: InitiateCheckout once when checkout opens with items
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (checkoutTracked.current || items.length === 0) return;
+    checkoutTracked.current = true;
+    window.fbq?.("track", "InitiateCheckout", {
+      value: total,
+      currency: "PKR",
+      num_items: items.reduce((n, i) => n + i.qty, 0),
+      content_ids: items.map((i) => String(i.id)),
+      content_type: "product",
+    });
+  }, [items, total]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -93,6 +107,20 @@ export default function Checkout() {
         console.error("Email failed:", mailErr);
         alert("Email error: " + (mailErr?.text || mailErr?.message || JSON.stringify(mailErr)));
       }
+
+      // Meta Pixel: Purchase (cash-on-delivery order placed)
+      window.fbq?.(
+        "track",
+        "Purchase",
+        {
+          value: total,
+          currency: "PKR",
+          num_items: items.reduce((n, i) => n + i.qty, 0),
+          content_ids: items.map((i) => String(i.id)),
+          content_type: "product",
+        },
+        { eventID: id }
+      );
 
       setOrderId(id);
       if (!buyNow) dispatch({ type: "CLEAR" });
