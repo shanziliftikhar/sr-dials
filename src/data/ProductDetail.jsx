@@ -87,6 +87,18 @@ export default function ProductDetail() {
     };
   }, [product]);
 
+  // Meta Pixel: ViewContent when a product page opens
+  useEffect(() => {
+    if (!product) return;
+    window.fbq?.("track", "ViewContent", {
+      content_ids: [String(product.id)],
+      content_name: product.name,
+      content_type: "product",
+      value: product.price || 0,
+      currency: "PKR",
+    });
+  }, [product]);
+
   if (!product)
     return (
       <p>
@@ -102,6 +114,14 @@ export default function ProductDetail() {
 
   const addToCart = () => {
     dispatch({ type: "ADD", product, qty });
+    // Meta Pixel: AddToCart
+    window.fbq?.("track", "AddToCart", {
+      content_ids: [String(product.id)],
+      content_name: product.name,
+      content_type: "product",
+      value: product.price * qty,
+      currency: "PKR",
+    });
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
   };
